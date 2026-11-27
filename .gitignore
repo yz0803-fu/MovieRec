@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# 运行产物
+data/*.db
+data/*.db-journal
+instance/
+
+# 测试与缓存
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
