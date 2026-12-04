@@ -1,8 +1,5 @@
 # -*- coding: utf-8 -*-
-"""第一周数据模型：users / movies / ratings / tags / recommend_logs。
-
-本周只完成表结构与实体关系设计，不写业务逻辑。
-"""
+"""数据模型：users / movies / ratings / tags / recommend_logs"""
 from datetime import datetime
 from .extensions import db
 
@@ -15,6 +12,15 @@ class User(db.Model):
     password_hash = db.Column(db.String(128), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     ratings = db.relationship("Rating", backref="user", cascade="all, delete-orphan")
+
+    def set_password(self, password):
+        # 演示项目使用 werkzeug 安全哈希；生产环境应加盐策略与强度校验
+        from werkzeug.security import generate_password_hash
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        from werkzeug.security import check_password_hash
+        return check_password_hash(self.password_hash, password)
 
     def to_dict(self):
         return {"id": self.id, "username": self.username, "email": self.email}
@@ -34,11 +40,8 @@ class Movie(db.Model):
 
     def to_dict(self):
         return {
-            "id": self.id,
-            "title": self.title,
-            "genres": self.genres,
-            "year": self.year,
-            "avg_rating": round(self.avg_rating, 2),
+            "id": self.id, "title": self.title, "genres": self.genres,
+            "year": self.year, "avg_rating": round(self.avg_rating, 2),
             "rating_count": self.rating_count,
         }
 

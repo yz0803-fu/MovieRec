@@ -1,86 +1,83 @@
-# MovieRec（第 1 周快照）
+# MovieRec - 基于协同过滤的电影个性化推荐系统
 
-**项目题目：** 基于协同过滤的电影个性化推荐系统  
-**对应章节：** 第一章 需求与方案（第 1 周 11.23—11.27）  
-**本仓库范围：** 需求分析、技术选型、5 张表数据模型、12 个接口路径设计、Flask 骨架、健康检查。
+一个完整的电影推荐 Web 应用：Flask REST API + NumPy 自研协同过滤算法 + Vue 3 单页前端 + SQLite 数据存储。
 
-> 这是**第一周阶段的真实代码快照**。协同过滤算法、前端页面、接口业务实现、测试与部署配置均**不在本周范围内**，将在后续周提交。过程记录册中“算法尚未编码，前端页面未开始”的描述与本快照一致。
+## 功能特性
 
-## 1. 本周完成了什么
+- **用户系统**：注册 / 登录 / 登出，Session 鉴权，密码使用 werkzeug 安全哈希
+- **电影浏览**：分页列表、标题搜索、类型筛选、电影详情
+- **评分交互**：1—5 星评分，新增或修改，实时更新电影均分
+- **个性化推荐**：UserCF + ItemCF 混合推荐，附带可解释性说明
+- **冷启动兜底**：评分充足走混合算法，评分数不足走 ItemCF+热门融合，零评分返回全局热门
+- **缓存加速**：相似度矩阵优先缓存到 Redis，不可用时自动降级为内存缓存
+- **离线评估**：Precision@K / Recall@K / RMSE 指标脚本
 
-| 类别 | 内容 | 对应文件 |
-|------|------|----------|
-| 需求指标 | N1—N5 可测指标 | `docs/week1/第一章_需求与方案.md` |
-| 技术选型 | Flask + SQLite/SQLAlchemy + Vue 3 CDN + NumPy 自研；含否决理由 | `docs/week1/第一章_需求与方案.md` |
-| 数据模型 | users / movies / ratings / tags / recommend_logs 五张表 | `app/models.py` |
-| 接口设计 | 4 组 12 个 REST 接口 + `/health` | `app/api/` |
-| 运行环境 | Python 3.13.14 / Flask 3.1.3 / SQLAlchemy 2.1.9 | `evidence/week1/env/env_version.txt` |
-| 过程证据 | 环境版本、Git 记录模板、打卡截图目录 | `evidence/week1/` |
+## 技术栈
 
-## 2. 快速启动
+| 层次 | 技术 |
+|------|------|
+| 后端 | Python 3 + Flask 2.3 + Flask-SQLAlchemy |
+| 算法 | NumPy 向量化的余弦相似度、UserCF、ItemCF、混合推荐 |
+| 前端 | Vue 3 (CDN) 单页应用 |
+| 存储 | SQLite（开发）/ MySQL（生产可选） |
+| 缓存 | Redis（可选，降级内存缓存） |
+| 部署 | Gunicorn + Nginx + Docker Compose |
+
+## 快速启动
 
 ```bash
-# 1. 安装依赖（建议虚拟环境）
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+# 1. 安装依赖
 pip install -r requirements.txt
 
-# 2. 启动服务
+# 2. 生成示例数据（1000 用户 / 1000 电影 / 约 5.6 万评分）
+python scripts/generate_data.py
+
+# 3. 初始化数据库
+PYTHONPATH=. python scripts/init_db.py
+
+# 4. 启动服务
 python run.py
 ```
 
-验证：
+浏览器打开 <http://127.0.0.1:5000>，演示账号 `user1` ~ `user1000`，密码统一 `123456`。
 
-```bash
-curl http://127.0.0.1:5000/health
-curl http://127.0.0.1:5000/
-curl http://127.0.0.1:5000/api/movies/list
-```
+## 算法说明
 
-- `/health` 返回 `status: ok`、`stage: week1-skeleton`、5 张表名。
-- `/` 返回项目与阶段说明。
-- 已设计的业务接口返回 **501**，这是第一周占位响应，表示“路径已登记、实现未开始”。
+评分矩阵 `R[u][i]` 缺失值填 0，另用 mask 记录真实评分位置，避免缺失评分被当作 0 分参与相似度计算。
 
-## 3. 接口清单（本周只登记路径）
+- **相似度**：余弦相似度 + shrinkage 平滑 `sim = cos * co/(co+λ)`，共同评分数低于阈值（默认 3）时置 0
+- **UserCF**：`pred(u,i) = mean(u) + Σ sim(u,v)·(r(v,i) - mean(v)) / Σ|sim(u,v)|`
+- **ItemCF**：对用户已评分电影的相似物品加权求和
+- **混合**：`pred = α·UserCF + (1-α)·ItemCF`，α 默认 0.5
+- **冷启动三级兜底**：混合推荐 → ItemCF+热门 → 全局热门
 
-| 分组 | 方法 | 路径 | 第二周实现内容 |
-|------|------|------|----------------|
-| 认证 | POST | `/api/auth/register` | 注册，密码哈希 |
-| 认证 | POST | `/api/auth/login` | 登录，Session |
-| 认证 | POST | `/api/auth/logout` | 登出 |
-| 电影 | GET | `/api/movies/list` | 分页、类型筛选 |
-| 电影 | GET | `/api/movies/detail/<id>` | 详情与标签 |
-| 电影 | GET | `/api/movies/search?q=` | 标题搜索 |
-| 评分 | POST | `/api/ratings/submit` | 新增评分 |
-| 评分 | POST | `/api/ratings/update` | 覆盖更新 |
-| 评分 | GET | `/api/ratings/me` | 我的评分 |
-| 推荐 | GET | `/api/recommend/personalized?n=` | Top-N 推荐 |
-| 推荐 | GET | `/api/recommend/popular?n=` | 热门兜底 |
-| 推荐 | POST | `/api/recommend/feedback` | 推荐日志 |
+所有相似度矩阵离线预计算并缓存，评分变更后触发失效重建。
 
-## 4. 目录结构
+## 项目结构
 
 ```
-MovieRec_week1_github/
+MovieRec/
 ├── app/
-│   ├── api/            # 4 组接口蓝图（本周只登记路径，返回 501）
-│   ├── __init__.py     # 应用工厂、健康检查
-│   ├── extensions.py   # SQLAlchemy 实例
-│   └── models.py       # 5 张表数据模型
-├── data/               # SQLite 运行目录（.db 已忽略）
-├── docs/week1/         # 第一章过程记录与上传回填说明
-├── evidence/week1/     # 环境版本 / Git 记录模板 / 打卡截图目录
-├── config.py
-├── requirements.txt
-└── run.py
+│   ├── algorithms/     # 相似度、UserCF、ItemCF、混合推荐
+│   ├── api/            # REST API 蓝图（认证/电影/评分/推荐）
+│   ├── services/       # 缓存层、推荐服务
+│   ├── models.py       # 数据模型
+│   └── static/         # Vue 3 前端
+├── scripts/            # 数据生成、DB 初始化、离线评估
+├── tests/              # 算法与 API 测试
+├── deploy/             # Docker / Nginx 部署配置
+└── config.py           # 环境配置
 ```
 
-## 5. 上传 GitHub 后必须做的一件事
-
-过程记录册 `1.5 过程证据` 中的“提交次数与最新哈希”**不要凭空填写**。上传完成后执行：
+## 运行测试
 
 ```bash
-git log --pretty=format:'%h | %ad | %s' --date=iso-strict
+PYTHONPATH=. python -m pytest tests/ -v
 ```
 
-把真实输出覆盖到 `evidence/week1/env/git_log.txt`，并同步回填 Word 文档 `1.5` 的对应单元格。平台打卡截图由本人从实训平台截取后放入 `evidence/week1/checkin/`。详见 `docs/week1/上传与回填说明.md`。
+## Docker 部署
+
+```bash
+cd deploy
+docker compose up -d --build
+```

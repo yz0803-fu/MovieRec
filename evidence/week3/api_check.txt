@@ -1,0 +1,9 @@
+# 接口真实调用结果
+采集时间: 2026-11-27 17:42:32
+
+## /health
+{"recommender":{"built_at":"2026-11-27T09:27:05.739638","n_movies":1000,"n_users":1000,"ready":true,"version":6},"status":"ok"}
+
+
+## /api/movies?page=1&per_page=3
+total= 1000 | items= ['Amadeus: Echoes (2020)', 'Interstellar: Reborn (2010)', 'The Exorcist: Horizon (2010)']

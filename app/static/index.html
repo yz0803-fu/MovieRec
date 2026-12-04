@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MovieRec - 个性化电影推荐</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root{--bg:#f5f7fb;--card:#fff;--primary:#4f6ef7;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb;--star:#f59e0b}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+    .header{background:var(--card);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+    .logo{font-size:20px;font-weight:700;color:var(--primary)}
+    .logo small{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+    .nav button{background:none;border:none;font-size:14px;color:var(--muted);padding:8px 14px;cursor:pointer;border-radius:6px}
+    .nav button.active,.nav button:hover{background:#eef2ff;color:var(--primary)}
+    .container{max-width:1100px;margin:24px auto;padding:0 20px}
+    .card{background:var(--card);border-radius:12px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:20px}
+    .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+    input,select{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;outline:none}
+    input:focus{border-color:var(--primary)}
+    .btn{background:var(--primary);color:#fff;border:none;padding:9px 18px;border-radius:8px;font-size:14px;cursor:pointer}
+    .btn:hover{opacity:.9}.btn.ghost{background:#eef2ff;color:var(--primary)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .movie{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+    .movie h3{font-size:15px;line-height:1.4}
+    .genres{font-size:12px;color:var(--muted)}
+    .rating{color:var(--star);font-size:13px}
+    .reason{font-size:12px;color:var(--primary);background:#eef2ff;padding:6px 8px;border-radius:6px}
+    .stars{display:flex;gap:3px;margin-top:auto}
+    .stars span{cursor:pointer;font-size:20px;color:#d1d5db}
+    .stars span.on{color:var(--star)}
+    .tag{display:inline-block;background:#f3f4f6;color:var(--muted);font-size:11px;padding:2px 7px;border-radius:10px;margin:2px}
+    .login-box{max-width:420px;margin:80px auto}
+    .login-box h2{margin-bottom:20px;text-align:center}
+    .field{margin-bottom:14px}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+    .field input{width:100%}
+    .error{color:#dc2626;font-size:13px;margin-top:8px}
+    .pager{display:flex;gap:8px;justify-content:center;margin-top:20px;align-items:center}
+    .empty{text-align:center;color:var(--muted);padding:40px}
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 20px;border-radius:8px;font-size:14px;z-index:99}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="logo">🎬 MovieRec <small>基于协同过滤的个性化推荐</small></div>
+    <div class="nav">
+      <button :class="{active:view==='movies'}" @click="view='movies';loadMovies()">电影库</button>
+      <button :class="{active:view==='recommend'}" @click="view='recommend';loadRecommend()" v-if="user">为我推荐</button>
+      <button :class="{active:view==='mine'}" @click="view='mine';loadMine()" v-if="user">我的评分</button>
+      <button @click="logout" v-if="user">退出({{user.username}})</button>
+      <button @click="showAuth=true;authMode='login'" v-else>登录 / 注册</button>
+    </div>
+  </div>
+
+  <div class="container" v-if="!user && view==='movies'">
+    <div class="card login-box">
+      <h2>欢迎使用 MovieRec</h2>
+      <p style="text-align:center;color:var(--muted);font-size:14px;line-height:1.8">
+        登录后即可获得基于协同过滤算法的个性化电影推荐<br>
+        演示账号：<b>user1 ~ user1000</b>，密码统一 <b>123456</b>
+      </p>
+    </div>
+  </div>
+
+  <!-- 电影库 -->
+  <div class="container" v-if="view==='movies'">
+    <div class="card">
+      <div class="toolbar">
+        <input v-model="query" placeholder="搜索电影标题..." style="width:260px" @keyup.enter="loadMovies(1)">
+        <select v-model="genre" @change="loadMovies(1)">
+          <option value="">全部类型</option>
+          <option v-for="g in genres" :key="g" :value="g">{{g}}</option>
+        </select>
+        <button class="btn" @click="loadMovies(1)">搜索</button>
+      </div>
+      <div class="grid">
+        <div class="movie" v-for="m in movies" :key="m.id">
+          <h3>{{m.title}}</h3>
+          <div class="genres">{{m.genres}} · {{m.year}}</div>
+          <div class="rating">⭐ {{m.avg_rating}} ({{m.rating_count}}人评分)</div>
+          <div class="stars" v-if="user">
+            <span v-for="s in 5" :key="s" :class="{on:s<=myRating(m.id)}" @click="rate(m.id,s)">★</span>
+          </div>
+        </div>
+      </div>
+      <div class="empty" v-if="!movies.length">没有找到匹配的电影</div>
+      <div class="pager" v-if="pages>1">
+        <button class="btn ghost" :disabled="page<=1" @click="loadMovies(page-1)">上一页</button>
+        <span>第 {{page}} / {{pages}} 页</span>
+        <button class="btn ghost" :disabled="page>=pages" @click="loadMovies(page+1)">下一页</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 推荐 -->
+  <div class="container" v-if="view==='recommend'">
+    <div class="card">
+      <div class="toolbar" style="justify-content:space-between">
+        <h2>🎯 为你推荐</h2>
+        <span style="color:var(--muted);font-size:13px">算法：{{algorithm}} · 基于你的评分与相似用户偏好</span>
+      </div>
+      <div class="grid">
+        <div class="movie" v-for="m in recommendations" :key="m.id">
+          <h3>{{m.title}}</h3>
+          <div class="genres">{{m.genres}} · {{m.year}}</div>
+          <div class="rating">⭐ {{m.avg_rating}}</div>
+          <div class="reason" v-if="m.reason">💡 {{m.reason.text}}</div>
+        </div>
+      </div>
+      <div class="empty" v-if="!recommendations.length">暂无推荐，先去电影库评几部电影吧</div>
+    </div>
+  </div>
+
+  <!-- 我的评分 -->
+  <div class="container" v-if="view==='mine'">
+    <div class="card">
+      <h2 style="margin-bottom:16px">⭐ 我的评分（{{mine.length}}）</h2>
+      <div v-for="r in mine" :key="r.movie_id" style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+        <span>{{r.title}}</span><span style="color:var(--star)">{{r.score}} ★</span>
+      </div>
+      <div class="empty" v-if="!mine.length">还没有评分记录</div>
+    </div>
+  </div>
+
+  <!-- 登录/注册弹窗 -->
+  <div v-if="showAuth" style="position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:50" @click.self="showAuth=false">
+    <div class="card login-box" style="margin:0;width:420px">
+      <h2>{{authMode==='login'?'登录':'注册'}}</h2>
+      <div class="field"><label>用户名</label><input v-model="authForm.username"></div>
+      <div class="field" v-if="authMode==='register'"><label>邮箱</label><input v-model="authForm.email" type="email"></div>
+      <div class="field"><label>密码</label><input v-model="authForm.password" type="password" @keyup.enter="submitAuth"></div>
+      <div class="error" v-if="authError">{{authError}}</div>
+      <button class="btn" style="width:100%;margin-top:10px" @click="submitAuth">{{authMode==='login'?'登录':'注册'}}</button>
+      <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--muted)">
+        <a href="#" @click.prevent="authMode=authMode==='login'?'register':'login';authError=''">{{authMode==='login'?'没有账号？去注册':'已有账号？去登录'}}</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="toast" v-if="toast">{{toast}}</div>
+</div>
+
+<script>
+const {createApp, ref, reactive, onMounted} = Vue;
+createApp({
+  setup(){
+    const view=ref('movies'), movies=ref([]), page=ref(1), pages=ref(1), total=ref(0)
+    const query=ref(''), genre=ref(''), genres=['Action','Adventure','Animation','Comedy','Drama','Horror','Romance','Sci-Fi','Thriller']
+    const user=ref(null), showAuth=ref(false), authMode=ref('login'), authForm=reactive({username:'',email:'',password:''})
+    const authError=ref(''), toast=ref(''), recommendations=ref([]), algorithm=ref(''), mine=ref([]), myRatingsMap=reactive({})
+
+    function notify(msg){toast.value=msg;setTimeout(()=>toast.value='',2000)}
+    async function api(url,options={}){
+      const r=await fetch(url,{headers:{'Content-Type':'application/json'},...options});
+      return r.json();
+    }
+    async function loadMovies(p=1){
+      page.value=p;
+      const r=await api(`/api/movies?page=${p}&per_page=20&q=${encodeURIComponent(query.value)}&genre=${encodeURIComponent(genre.value)}`);
+      if(r.code===200){movies.value=r.data.items;pages.value=r.data.pages;total.value=r.data.total}
+      if(user.value) await loadMyRatings();
+    }
+    async function loadMyRatings(){
+      const r=await api('/api/ratings/me');
+      if(r.code===200){myRatingsMap.value={};r.data.forEach(x=>myRatingsMap.value[x.movie_id]=x.score)}
+    }
+    function myRating(id){return myRatingsMap.value[id]||0}
+    async function rate(id,score){
+      if(!user.value){showAuth.value=true;return}
+      const r=await api('/api/ratings',{method:'POST',body:JSON.stringify({movie_id:id,score})});
+      notify(r.message);myRatingsMap.value[id]=score;
+    }
+    async function loadRecommend(){
+      const r=await api('/api/recommend?n=12');
+      if(r.code===200){recommendations.value=r.data.items;algorithm.value=r.data.algorithm}
+      else notify(r.message);
+    }
+    async function loadMine(){
+      const r=await api('/api/ratings/me');
+      if(r.code===200)mine.value=r.data;
+    }
+    async function submitAuth(){
+      authError.value='';
+      const url=authMode.value==='login'?'/api/auth/login':'/api/auth/register';
+      const r=await api(url,{method:'POST',body:JSON.stringify(authForm)});
+      if(r.code===200){
+        if(authMode.value==='login'){user.value=r.data;showAuth.value=false;notify('登录成功');loadMyRatings()}
+        else{authMode.value='login';notify('注册成功，请登录')}
+      }else authError.value=r.message;
+    }
+    async function logout(){await api('/api/auth/logout',{method:'POST'});user.value=null;view.value='movies';notify('已退出')}
+    onMounted(async()=>{
+      const r=await api('/health');
+      loadMovies();
+    });
+    return {view,movies,page,pages,query,genre,genres,user,showAuth,authMode,authForm,authError,toast,
+            recommendations,algorithm,mine,loadMovies,rate,myRating,loadRecommend,loadMine,submitAuth,logout}
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

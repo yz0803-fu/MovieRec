@@ -1,0 +1,44 @@
+.............                                                            [100%]
+============================== warnings summary ===============================
+tests/test_api.py: 68 warnings
+  C:\Users\15331\.workbuddy\binaries\python\versions\3.13.12\Lib\site-packages\sqlalchemy\sql\schema.py:4362: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return util.wrap_callable(lambda ctx: fn(), fn)  # type: ignore[call-arg, no-any-return, no-untyped-call]  # noqa: E501
+
+tests/test_api.py::test_movies_list_search_detail
+tests/test_api.py::test_movies_list_search_detail
+  C:\Users\15331\WorkBuddy\2026-11-27-16-41-44\MovieRec\app\api\movies.py:34: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    movie = Movie.query.get(movie_id)
+
+tests/test_api.py::test_rating_submit_and_update
+tests/test_api.py::test_rating_submit_and_update
+tests/test_api.py::test_rating_submit_and_update
+tests/test_api.py::test_rating_submit_and_update
+tests/test_api.py::test_recommend_flow
+tests/test_api.py::test_recommend_flow
+  C:\Users\15331\WorkBuddy\2026-11-27-16-41-44\MovieRec\app\api\auth.py:51: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    return User.query.get(uid) if uid else None
+
+tests/test_api.py::test_rating_submit_and_update
+  C:\Users\15331\WorkBuddy\2026-11-27-16-41-44\MovieRec\app\api\ratings.py:32: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    movie = Movie.query.get(movie_id)
+
+tests/test_api.py::test_rating_submit_and_update
+  C:\Users\15331\WorkBuddy\2026-11-27-16-41-44\MovieRec\app\api\ratings.py:38: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    rating.updated_at = datetime.utcnow()
+
+tests/test_api.py::test_rating_submit_and_update
+tests/test_api.py::test_rating_submit_and_update
+tests/test_api.py::test_recommend_flow
+  C:\Users\15331\WorkBuddy\2026-11-27-16-41-44\MovieRec\app\services\recommender.py:68: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "built_at": datetime.utcnow().isoformat(),
+
+tests/test_api.py::test_rating_submit_and_update
+  C:\Users\15331\WorkBuddy\2026-11-27-16-41-44\MovieRec\app\api\ratings.py:67: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    rating.updated_at = datetime.utcnow()
+
+tests/test_api.py::test_rating_submit_and_update
+  C:\Users\15331\WorkBuddy\2026-11-27-16-41-44\MovieRec\app\api\ratings.py:68: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    movie = Movie.query.get(movie_id)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+13 passed, 83 warnings in 3.80s

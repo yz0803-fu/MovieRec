@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-"""第一周配置：只启用 Flask + SQLAlchemy，算法参数仅作方案记录，不参与运行。"""
+"""项目配置：开发/测试/生产环境"""
 import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class Config:
@@ -14,18 +13,21 @@ class Config:
         "DATABASE_URL", f"sqlite:///{DATA_DIR / 'movierec.db'}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+    CACHE_ENABLED = os.environ.get("CACHE_ENABLED", "1") == "1"
+    # 协同过滤参数
+    SIMILARITY_METHOD = os.environ.get("SIMILARITY_METHOD", "cosine")  # cosine / pearson
+    SHRINKAGE_LAMBDA = float(os.environ.get("SHRINKAGE_LAMBDA", "10"))
+    MIN_CO_RATED = int(os.environ.get("MIN_CO_RATED", "3"))
+    TOP_K_NEIGHBORS = int(os.environ.get("TOP_K_NEIGHBORS", "40"))
+    HYBRID_USER_WEIGHT = float(os.environ.get("HYBRID_USER_WEIGHT", "0.5"))
+    COLD_START_RATING_THRESHOLD = int(os.environ.get("COLD_START_RATING_THRESHOLD", "3"))
+    TOP_N = int(os.environ.get("TOP_N", "10"))
     JSON_SORT_KEYS = False
-
-    # 第一周已决策、尚未编码的参数（仅作技术选型留痕）
-    SIMILARITY_METHOD = "cosine"
-    SHRINKAGE_LAMBDA = 10
-    MIN_CO_RATED = 3
-    TOP_K_NEIGHBORS = 40
-    HYBRID_USER_WEIGHT = 0.5
-    COLD_START_RATING_THRESHOLD = 3
-    TOP_N = 10
 
 
 class TestConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    CACHE_ENABLED = False
+    WTF_CSRF_ENABLED = False

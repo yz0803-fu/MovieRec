@@ -1,0 +1,13 @@
+[cache] Redis 不可用，降级为内存缓存: Timeout connecting to server
+[recommender] 相似度矩阵重建完成: 1000 用户 x 1000 电影
+==================================================
+离线评估结果（留一法）
+==================================================
+  sample_users  : 100
+  k             : 10
+  precision@k   : 0.003
+  recall@k      : 0.03
+  rmse          : 1.2609
+  mae           : 0.987
+
+结果已保存: C:\Users\15331\WorkBuddy\2026-11-27-16-41-44\MovieRec\data\evaluation_result.txt
